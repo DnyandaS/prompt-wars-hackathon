@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VEIL – Privacy Intelligence & PII Sanitization</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Site Header -->
+  <header class="site-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-logo">V</div>
+        <div class="brand-text">
+          <h1>VEIL <span class="brand-tag">Client-Side Engine</span></h1>
+          <p>Privacy Intelligence & Client-Side PII Sanitization System</p>
+        </div>
+      </div>
+      <div class="privacy-pill">
+        <span class="pulse-dot"></span>
+        <span>100% Local Browser Memory &bull; Zero Server Transmission</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="main-content">
+
+    <!-- Detection Metrics Row -->
+    <section class="metrics-grid" aria-label="PII Detection Metrics">
+      <div class="metric-card metric-card-total">
+        <span class="metric-label">Total Detected PII</span>
+        <span class="metric-value" id="metricTotal">0</span>
+      </div>
+      <div class="metric-card metric-card-email">
+        <span class="metric-label">Emails</span>
+        <span class="metric-value" id="metricEmail">0</span>
+      </div>
+      <div class="metric-card metric-card-phone">
+        <span class="metric-label">Indian Phones</span>
+        <span class="metric-value" id="metricPhone">0</span>
+      </div>
+      <div class="metric-card metric-card-ipv4">
+        <span class="metric-label">IPv4 Addresses</span>
+        <span class="metric-value" id="metricIpv4">0</span>
+      </div>
+      <div class="metric-card metric-card-pan">
+        <span class="metric-label">Indian PAN</span>
+        <span class="metric-value" id="metricPan">0</span>
+      </div>
+      <div class="metric-card metric-card-aadhaar">
+        <span class="metric-label">Aadhaar IDs</span>
+        <span class="metric-value" id="metricAadhaar">0</span>
+      </div>
+      <div class="metric-card metric-card-card">
+        <span class="metric-label">Credit Cards (Luhn)</span>
+        <span class="metric-value" id="metricCard">0</span>
+      </div>
+    </section>
+
+    <!-- Toolbar Controls -->
+    <section class="toolbar" aria-label="Controls and Redaction Modes">
+      <div class="mode-selector-group">
+        <span class="mode-label">Redaction Mode:</span>
+        <div class="mode-toggle" id="modeToggle">
+          <button type="button" class="mode-btn active" data-mode="FULL" title="Replaces all matches with [REDACTED: TYPE]">
+            Full Mask
+          </button>
+          <button type="button" class="mode-btn" data-mode="PARTIAL" title="Retains minimal non-identifying characters (e.g. ****1234)">
+            Partial Mask
+          </button>
+          <button type="button" class="mode-btn" data-mode="PSEUDO" title="Recurring entities receive identical synthetic tokens (e.g. [EMAIL_1])">
+            Consistent Pseudonym
+          </button>
+        </div>
+      </div>
+
+      <div class="actions-group">
+        <button type="button" class="btn btn-primary" id="btnScan">
+          <span>⚡</span> Scan &amp; Sanitize
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnSample" onclick="loadSample()">
+          <span>📋</span> Load Sample
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnUploadTrigger">
+          <span>📁</span> Upload TXT/CSV
+        </button>
+        <input type="file" id="fileInput" class="hidden" accept=".txt,.csv">
+        <button type="button" class="btn btn-secondary" id="btnDownload">
+          <span>💾</span> Download Output
+        </button>
+        <button type="button" class="btn btn-danger-outline" id="btnClear">
+          <span>🗑️</span> Clear
+        </button>
+      </div>
+    </section>
+
+    <!-- Dual-Pane Workspace (Side-by-Side Comparison) -->
+    <section class="workspace-grid" aria-label="Side-by-side comparison workspace">
+      
+      <!-- Left Pane: Original Input -->
+      <div class="pane" id="paneOriginal">
+        <div class="pane-header">
+          <span class="pane-title">
+            <span>📄</span> Original Document / Text Input
+          </span>
+          <span class="pane-meta" id="inputMeta">0 chars | 0 lines</span>
+        </div>
+        <div class="pane-body">
+          <textarea 
+            id="inputText" 
+            class="pane-textarea" 
+            placeholder="Paste text containing sensitive data or drag & drop a .txt or .csv file here..."
+            spellcheck="false"
+          ></textarea>
+          <div class="dropzone-overlay" id="dropOverlay">
+            <span class="dropzone-icon">📥</span>
+            <strong>Drop TXT or CSV file here to load securely</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Pane: Sanitized Output -->
+      <div class="pane" id="paneSanitized">
+        <div class="pane-header">
+          <span class="pane-title">
+            <span>🛡️</span> Sanitized Output Preview
+          </span>
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span class="pane-meta" id="outputMeta">Mode: Full Mask</span>
+            <button type="button" class="btn btn-outline" id="btnCopy" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;">
+              <span>📋</span> Copy
+            </button>
+          </div>
+        </div>
+        <div class="pane-body">
+          <textarea 
+            id="outputText" 
+            class="pane-textarea" 
+            readonly 
+            placeholder="Sanitized, PII-redacted text will appear here immediately after scanning..."
+            spellcheck="false"
+          ></textarea>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Detection Breakdown List -->
+    <section class="breakdown-panel" aria-label="Detected PII Entities">
+      <div class="panel-header">
+        <span class="panel-title">
+          <span>🔍</span> Classification Breakdown (<span id="breakdownCount">0 entities</span>)
+        </span>
+        <span style="font-size: 0.75rem; color: var(--text-dim);">
+          Luhn Algorithm applied for Credit Card verification
+        </span>
+      </div>
+      <div class="breakdown-table-wrapper">
+        <table class="breakdown-table" id="breakdownTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Category</th>
+              <th>Span (Index)</th>
+              <th>Validation Status</th>
+              <th>Masked Preview</th>
+            </tr>
+          </thead>
+          <tbody id="breakdownTableBody">
+            <tr>
+              <td colspan="5" class="empty-state">No sensitive entities detected yet. Enter text or load sample data.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Activity Log Panel (Zero-Knowledge Audit) -->
+    <section class="activity-panel" aria-label="Zero Knowledge Activity Log">
+      <div class="panel-header">
+        <span class="panel-title">
+          <span>📋</span> Zero-Knowledge Activity Log
+        </span>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span style="font-size: 0.72rem; color: var(--accent-emerald);">
+            ● Never stores raw sensitive PII
+          </span>
+          <button type="button" class="btn btn-outline" id="btnClearLogs" style="padding: 0.25rem 0.65rem; font-size: 0.72rem;">
+            Clear Log
+          </button>
+        </div>
+      </div>
+      <div class="log-terminal" id="activityLogList">
+        <!-- Rendered dynamically by logger.js -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div>VEIL &bull; Privacy Intelligence &amp; Client-Side PII Sanitization</div>
+      <div>Designed for Zero-Trust Local In-Browser Processing</div>
+    </div>
+  </footer>
+
+  <!-- Scripts: Modular Architecture -->
+  <script src="detectors.js"></script>
+  <script src="sanitizers.js"></script>
+  <script src="fileHandler.js"></script>
+  <script src="logger.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
